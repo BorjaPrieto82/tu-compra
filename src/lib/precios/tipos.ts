@@ -1,0 +1,41 @@
+/** Las cadenas de supermercado que cubre la fuente de datos. */
+export const SUPERS = [
+  "mercadona",
+  "carrefour",
+  "dia",
+  "lidl",
+  "alimerka",
+] as const;
+
+export type Super = (typeof SUPERS)[number];
+
+/** Nombre bonito de cada cadena para mostrar. */
+export const NOMBRE_SUPER: Record<Super, string> = {
+  mercadona: "Mercadona",
+  carrefour: "Carrefour",
+  dia: "Dia",
+  lidl: "Lidl",
+  alimerka: "Alimerka",
+};
+
+/** Un producto ya normalizado, listo para buscar y comparar. */
+export type Producto = {
+  id: string;
+  super: Super;
+  nombre: string;
+  marca: string | null;
+  /** Precio del producto en euros. */
+  precio: number;
+  /** Precio por unidad de referencia (p. ej. 1.4), o null si no se conoce. */
+  precioRef: number | null;
+  /** Unidad de referencia del precio por unidad (p. ej. "kg", "l"). */
+  formatoRef: string | null;
+  foto: string | null;
+};
+
+/** El catálogo descargado: productos y cuándo se actualizó cada cadena. */
+export type Catalogo = {
+  productos: Producto[];
+  actualizado: string | null;
+  frescura: Partial<Record<Super, boolean>>;
+};
