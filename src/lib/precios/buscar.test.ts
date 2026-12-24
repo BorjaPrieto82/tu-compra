@@ -44,6 +44,16 @@ describe("buscar", () => {
   it("devuelve [] con texto vacío", () => {
     expect(buscar(catalogo, "   ")).toEqual([]);
   });
+
+  it("ordena por precio por kilo/litro, con los sin referencia al final", () => {
+    const cat: Producto[] = [
+      prod("mercadona", "Leche A", 1.0, { precioRef: 1.0, formatoRef: "l" }),
+      prod("dia", "Leche B", 0.9, { precioRef: 1.5, formatoRef: "l" }),
+      prod("lidl", "Leche C", 1.2, { precioRef: null }),
+    ];
+    const r = buscar(cat, "leche", "precioRef");
+    expect(r.map((p) => p.super)).toEqual(["mercadona", "dia", "lidl"]);
+  });
 });
 
 describe("masBaratoPorSuper", () => {

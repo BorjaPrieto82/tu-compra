@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { buscar } from "@/lib/precios/buscar";
+import { buscar, type Orden } from "@/lib/precios/buscar";
 import { calcularCesta } from "@/lib/precios/cesta";
 import { cargarCatalogo } from "@/lib/precios/cargar";
 import { euros, precioRefTexto } from "@/lib/precios/formato";
@@ -57,6 +57,7 @@ export default function Home() {
   const [modo, setModo] = useState<"comparar" | "lista">("comparar");
   const [texto, setTexto] = useState("");
   const [consulta, setConsulta] = useState("");
+  const [orden, setOrden] = useState<Orden>("precio");
   const [lista, setLista] = useState<string[]>([]);
 
   // Cargar catálogo una vez.
@@ -109,8 +110,8 @@ export default function Home() {
 
   const productos = catalogo?.productos ?? [];
   const resultados = useMemo(
-    () => (consulta ? buscar(productos, consulta).slice(0, 60) : []),
-    [productos, consulta],
+    () => (consulta ? buscar(productos, consulta, orden).slice(0, 60) : []),
+    [productos, consulta, orden],
   );
   const cesta = useMemo(
     () => calcularCesta(productos, lista),
@@ -218,6 +219,36 @@ export default function Home() {
                 )}
               </div>
 
+              {resultados.length > 0 && (
+                <div className="mb-3 flex items-center gap-2 text-xs">
+                  <span className="opacity-60">Ordenar por:</span>
+                  <div className="inline-flex overflow-hidden rounded-full border border-black/10 dark:border-white/15">
+                    <button
+                      type="button"
+                      onClick={() => setOrden("precio")}
+                      className={`px-3 py-1 font-medium ${
+                        orden === "precio"
+                          ? "bg-emerald-600 text-white"
+                          : "bg-transparent"
+                      }`}
+                    >
+                      Precio
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOrden("precioRef")}
+                      className={`px-3 py-1 font-medium ${
+                        orden === "precioRef"
+                          ? "bg-emerald-600 text-white"
+                          : "bg-transparent"
+                      }`}
+                    >
+                      Precio por kilo/litro
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <ul className="space-y-2">
                 {resultados.map((p, i) => (
                   <li
@@ -234,7 +265,7 @@ export default function Home() {
                         <BadgeSuper sup={p.super} />
                         {i === 0 && (
                           <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                            Más barato
+                            {orden === "precioRef" ? "Mejor por medida" : "Más barato"}
                           </span>
                         )}
                       </div>
@@ -243,9 +274,20 @@ export default function Home() {
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-lg font-bold">{euros(p.precio)}</p>
-                      {precioRefTexto(p) && (
-                        <p className="text-xs opacity-60">{precioRefTexto(p)}</p>
+                      {orden === "precioRef" && precioRefTexto(p) ? (
+                        <>
+                          <p className="text-lg font-bold">{precioRefTexto(p)}</p>
+                          <p className="text-xs opacity-60">{euros(p.precio)}</p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-lg font-bold">{euros(p.precio)}</p>
+                          {precioRefTexto(p) && (
+                            <p className="text-xs opacity-60">
+                              {precioRefTexto(p)}
+                            </p>
+                          )}
+                        </>
                       )}
                     </div>
                   </li>
