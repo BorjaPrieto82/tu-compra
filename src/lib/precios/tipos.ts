@@ -6,6 +6,9 @@ export const SUPERS = [
   "lidl",
   "alimerka",
   "consum",
+  "eroski",
+  "caprabo",
+  "bonarea",
 ] as const;
 
 export type Super = (typeof SUPERS)[number];
@@ -18,6 +21,9 @@ export const NOMBRE_SUPER: Record<Super, string> = {
   lidl: "Lidl",
   alimerka: "Alimerka",
   consum: "Consum",
+  eroski: "Eroski",
+  caprabo: "Caprabo",
+  bonarea: "bonÀrea",
 };
 
 /** Color de marca de cada cadena, para badges y marcadores del mapa. */
@@ -28,6 +34,9 @@ export const COLOR_SUPER: Record<Super, string> = {
   lidl: "#0050aa",
   alimerka: "#5a9e2f",
   consum: "#ff6a13",
+  eroski: "#e2001a",
+  caprabo: "#702082",
+  bonarea: "#c98a00",
 };
 
 /** Un producto ya normalizado, listo para buscar y comparar. */

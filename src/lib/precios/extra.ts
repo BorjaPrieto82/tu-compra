@@ -9,7 +9,7 @@ import { SUPERS, type Catalogo, type Producto, type Super } from "./tipos";
  */
 
 export const EXTRA_URL_REMOTO =
-  "https://raw.githubusercontent.com/BorjaPrieto82/tu-compra/main/public/precios-extra.json";
+  "https://raw.githubusercontent.com/BorjaPrieto82/tu-compra/datos/precios-extra.json";
 export const EXTRA_URL_LOCAL = "precios-extra.json";
 
 const FRESCO_MS = 48 * 60 * 60 * 1000;

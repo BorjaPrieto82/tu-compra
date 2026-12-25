@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Tu Compra",
   description:
-    "Compara el precio de un producto entre Mercadona, Carrefour, Dia, Lidl y Alimerka, y descubre en qué supermercado te sale más barata la compra.",
+    "Compara el precio de un producto entre Mercadona, Carrefour, Dia, Lidl, Alimerka, Consum, Eroski, Caprabo y bonÀrea, y descubre en qué supermercado te sale más barata la compra.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

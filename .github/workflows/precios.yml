@@ -1,9 +1,14 @@
 name: Actualizar precios extra
 
-# Regenera public/precios-extra.json (Consum y demás cadenas fuera de EasyCompra)
-# a diario y lo commitea. La web lo lee del raw de GitHub, así que se actualiza
-# sin volver a desplegar. Las cadenas cuyo cortafuegos bloquea las IP de GitHub
-# conservan su último snapshot (el generador es resiliente).
+# Regenera el dataset de cadenas fuera de EasyCompra (Consum, bonÀrea, Eroski,
+# Caprabo) y lo publica en la rama `datos` (force-push, un solo commit: no
+# engorda el historial). La web lo lee del raw de esa rama, así que se actualiza
+# sin volver a desplegar.
+#
+# Resiliencia: antes de generar se descarga el dataset actual de `datos` como
+# base. Consum y bonÀrea se refrescan desde las IP de GitHub; Eroski y Caprabo
+# las bloquean, así que conservan su último snapshot (generado desde una IP no
+# bloqueada con `npm run precios:generar`).
 
 on:
   schedule:
@@ -13,19 +18,28 @@ on:
 jobs:
   generar:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm ci --legacy-peer-deps
-      - run: npm run precios:generar
-      - name: Commit si hay cambios
+      - name: Descargar dataset previo (base para el merge resiliente)
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/precios-extra.json
-          git diff --staged --quiet || git commit -m "chore: refresh precios-extra.json"
-          git push
+          mkdir -p public
+          curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/datos/precios-extra.json" \
+            -o public/precios-extra.json || echo "sin dataset previo"
+      - run: npm run precios:generar
+      - name: Publicar en la rama datos (force-push)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tmp="$(mktemp -d)"
+          cp public/precios-extra.json "$tmp/precios-extra.json"
+          cd "$tmp"
+          git init -q
+          git checkout -q -b datos
+          git add precios-extra.json
+          git -c user.name="tu-compra bot" -c user.email="bot@users.noreply.github.com" \
+            commit -qm "datos: precios-extra $(date -u +%F)"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" datos

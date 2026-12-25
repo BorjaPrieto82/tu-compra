@@ -15,6 +15,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { recolectarConsum } from "../src/lib/precios/fuentes/consum";
+import { recolectarBonarea } from "../src/lib/precios/fuentes/bonarea";
+import { recolectarEroski, recolectarCaprabo } from "../src/lib/precios/fuentes/eroski";
 import type { ProductoCrudo } from "../src/lib/precios/fuentes/tipos";
 
 type Fuente = { s: string; nombre: string; recolectar: () => Promise<ProductoCrudo[]> };
@@ -24,7 +26,12 @@ type Extra = {
   productos: ProductoCrudo[];
 };
 
-const FUENTES: Fuente[] = [{ s: "consum", nombre: "Consum", recolectar: recolectarConsum }];
+const FUENTES: Fuente[] = [
+  { s: "consum", nombre: "Consum", recolectar: recolectarConsum },
+  { s: "bonarea", nombre: "bonÀrea", recolectar: recolectarBonarea },
+  { s: "eroski", nombre: "Eroski", recolectar: recolectarEroski },
+  { s: "caprabo", nombre: "Caprabo", recolectar: recolectarCaprabo },
+];
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const destino = join(raiz, "public", "precios-extra.json");
