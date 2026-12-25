@@ -101,6 +101,11 @@ function super_de_marca($txt) {
     if (strpos($b, 'carrefour') !== false) return 'carrefour';
     if (strpos($b, 'lidl') !== false) return 'lidl';
     if (strpos($b, 'alimerka') !== false) return 'alimerka';
+    if (strpos($b, 'consum') !== false || strpos($b, 'charter') !== false) return 'consum';
+    if (strpos($b, 'caprabo') !== false) return 'caprabo';
+    if (strpos($b, 'eroski') !== false || strpos($b, 'vegalsa') !== false) return 'eroski';
+    if (strpos($b, 'bonarea') !== false || strpos($b, 'bon area') !== false) return 'bonarea';
+    if (strpos($b, 'gadis') !== false || strpos($b, 'claudio') !== false) return 'gadis';
     if (preg_match('/\bdia\b/', $b)) return 'dia';
     return null;
 }
@@ -116,7 +121,7 @@ function servir_tiendas() {
 
     $query = '[out:json][timeout:120];'
         . 'area["ISO3166-1"="ES"][admin_level=2]->.es;'
-        . 'nwr["shop"="supermarket"]["brand"~"mercadona|carrefour|lidl|alimerka|dia|día",i](area.es);'
+        . 'nwr["shop"="supermarket"]["brand"~"mercadona|carrefour|lidl|alimerka|dia|día|consum|charter|eroski|vegalsa|caprabo|bon.{0,2}rea|gadis|claudio",i](area.es);'
         . 'out tags center;';
     $endpoints = array(
         'https://overpass-api.de/api/interpreter',
