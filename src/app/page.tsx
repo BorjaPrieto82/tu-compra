@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { buscar, type Orden } from "@/lib/precios/buscar";
 import { calcularCesta } from "@/lib/precios/cesta";
 import { cargarCatalogo } from "@/lib/precios/cargar";
+import { cargarExtra, fusionarCatalogo } from "@/lib/precios/extra";
 import { euros, precioRefTexto } from "@/lib/precios/formato";
 import {
   COLOR_SUPER,
@@ -38,7 +39,9 @@ function BadgeSuper({ sup }: { sup: Super }) {
 }
 
 function Foto({ p }: { p: Producto }) {
-  if (!p.foto) {
+  const [error, setError] = useState(false);
+  useEffect(() => setError(false), [p.foto]);
+  if (!p.foto || error) {
     return (
       <div className="h-14 w-14 shrink-0 rounded-lg bg-black/5 dark:bg-white/10" />
     );
@@ -49,6 +52,7 @@ function Foto({ p }: { p: Producto }) {
       src={p.foto}
       alt=""
       loading="lazy"
+      onError={() => setError(true)}
       className="h-14 w-14 shrink-0 rounded-lg object-contain bg-white"
     />
   );
@@ -68,14 +72,21 @@ export default function Home() {
   const [soloCerca, setSoloCerca] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
 
-  // Cargar catálogo una vez.
+  // Cargar catálogo una vez: EasyCompra (proxy) + cadenas extra, en paralelo.
   useEffect(() => {
     let vivo = true;
-    cargarCatalogo()
-      .then((c) => {
+    Promise.allSettled([cargarCatalogo(), cargarExtra()])
+      .then(([b, e]) => {
         if (!vivo) return;
-        setCatalogo(c);
-        setEstado(c.productos.length > 0 ? "ok" : "error");
+        const base =
+          b.status === "fulfilled"
+            ? b.value
+            : { productos: [], actualizado: null, frescura: {} };
+        const extra =
+          e.status === "fulfilled" ? e.value : { productos: [], cadenas: {} };
+        const cat = fusionarCatalogo(base, extra);
+        setCatalogo(cat);
+        setEstado(cat.productos.length > 0 ? "ok" : "error");
       })
       .catch(() => vivo && setEstado("error"));
     return () => {

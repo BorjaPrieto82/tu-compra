@@ -5,6 +5,7 @@ export const SUPERS = [
   "dia",
   "lidl",
   "alimerka",
+  "consum",
 ] as const;
 
 export type Super = (typeof SUPERS)[number];
@@ -16,6 +17,7 @@ export const NOMBRE_SUPER: Record<Super, string> = {
   dia: "Dia",
   lidl: "Lidl",
   alimerka: "Alimerka",
+  consum: "Consum",
 };
 
 /** Color de marca de cada cadena, para badges y marcadores del mapa. */
@@ -25,6 +27,7 @@ export const COLOR_SUPER: Record<Super, string> = {
   dia: "#e3262e",
   lidl: "#0050aa",
   alimerka: "#5a9e2f",
+  consum: "#ff6a13",
 };
 
 /** Un producto ya normalizado, listo para buscar y comparar. */
