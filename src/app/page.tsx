@@ -590,9 +590,12 @@ export default function Home() {
       {/* Pie */}
       <footer className="mt-10 border-t border-black/10 pt-4 text-xs opacity-60 dark:border-white/10">
         Precios orientativos de alimentación de Mercadona, Carrefour, Dia, Lidl
-        y Alimerka (dataset abierto EasyCompra) y de Consum, Eroski, Caprabo y
-        bonÀrea (webs de cada cadena). Pueden no estar actualizados al minuto ni
-        incluir todos los productos; confirma siempre en la tienda.
+        y Alimerka (dataset abierto EasyCompra) y de Consum, Eroski, Caprabo,
+        bonÀrea y Gadis (webs de cada cadena). Solo aparecen las cadenas que
+        publican sus precios de forma abierta; las que no los hacen públicos no
+        se pueden mostrar. Son precios de referencia a nivel nacional, sin
+        ofertas ni promociones puntuales. Pueden no estar actualizados al minuto
+        ni incluir todos los productos; confirma siempre en la tienda.
         {catalogo?.actualizado && (
           <> Última actualización: {catalogo.actualizado.slice(0, 10)}.</>
         )}
