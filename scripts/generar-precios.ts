@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { recolectarConsum } from "../src/lib/precios/fuentes/consum";
 import { recolectarBonarea } from "../src/lib/precios/fuentes/bonarea";
 import { recolectarEroski, recolectarCaprabo } from "../src/lib/precios/fuentes/eroski";
+import { recolectarGadis } from "../src/lib/precios/fuentes/gadis";
 import type { ProductoCrudo } from "../src/lib/precios/fuentes/tipos";
 
 type Fuente = { s: string; nombre: string; recolectar: () => Promise<ProductoCrudo[]> };
@@ -31,6 +32,7 @@ const FUENTES: Fuente[] = [
   { s: "bonarea", nombre: "bonÀrea", recolectar: recolectarBonarea },
   { s: "eroski", nombre: "Eroski", recolectar: recolectarEroski },
   { s: "caprabo", nombre: "Caprabo", recolectar: recolectarCaprabo },
+  { s: "gadis", nombre: "Gadis", recolectar: recolectarGadis },
 ];
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");

@@ -9,6 +9,7 @@ export const SUPERS = [
   "eroski",
   "caprabo",
   "bonarea",
+  "gadis",
 ] as const;
 
 export type Super = (typeof SUPERS)[number];
@@ -24,6 +25,7 @@ export const NOMBRE_SUPER: Record<Super, string> = {
   eroski: "Eroski",
   caprabo: "Caprabo",
   bonarea: "bonÀrea",
+  gadis: "Gadis",
 };
 
 /** Color de marca de cada cadena, para badges y marcadores del mapa. */
@@ -37,6 +39,7 @@ export const COLOR_SUPER: Record<Super, string> = {
   eroski: "#e2001a",
   caprabo: "#702082",
   bonarea: "#c98a00",
+  gadis: "#0d9488",
 };
 
 /** Un producto ya normalizado, listo para buscar y comparar. */
