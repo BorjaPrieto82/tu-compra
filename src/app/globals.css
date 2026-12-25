@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 /* El tema se elige por el atributo data-theme en <html> (claro/oscuro),
    que un script resuelve antes de pintar según la preferencia guardada. */

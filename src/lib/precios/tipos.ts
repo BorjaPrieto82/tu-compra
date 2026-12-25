@@ -18,6 +18,15 @@ export const NOMBRE_SUPER: Record<Super, string> = {
   alimerka: "Alimerka",
 };
 
+/** Color de marca de cada cadena, para badges y marcadores del mapa. */
+export const COLOR_SUPER: Record<Super, string> = {
+  mercadona: "#16a34a",
+  carrefour: "#005bab",
+  dia: "#e3262e",
+  lidl: "#0050aa",
+  alimerka: "#5a9e2f",
+};
+
 /** Un producto ya normalizado, listo para buscar y comparar. */
 export type Producto = {
   id: string;

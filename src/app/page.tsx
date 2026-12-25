@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { buscar, type Orden } from "@/lib/precios/buscar";
@@ -7,21 +8,23 @@ import { calcularCesta } from "@/lib/precios/cesta";
 import { cargarCatalogo } from "@/lib/precios/cargar";
 import { euros, precioRefTexto } from "@/lib/precios/formato";
 import {
+  COLOR_SUPER,
   NOMBRE_SUPER,
   type Catalogo,
   type Producto,
   type Super,
 } from "@/lib/precios/tipos";
+import { cargarTiendas } from "@/lib/tiendas/cargar";
+import { cadenasCercanas, tiendasCercanas } from "@/lib/tiendas/geo";
+import type { Punto, Tienda } from "@/lib/tiendas/tipos";
 
-const COLOR_SUPER: Record<Super, string> = {
-  mercadona: "#16a34a",
-  carrefour: "#005bab",
-  dia: "#e3262e",
-  lidl: "#0050aa",
-  alimerka: "#5a9e2f",
-};
+const MapaTiendas = dynamic(
+  () => import("@/components/MapaTiendas").then((m) => m.MapaTiendas),
+  { ssr: false },
+);
 
 const LISTA_KEY = "tucompra.lista";
+const UBIC_KEY = "tucompra.ubicacion";
 
 function BadgeSuper({ sup }: { sup: Super }) {
   return (
@@ -54,11 +57,16 @@ function Foto({ p }: { p: Producto }) {
 export default function Home() {
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
   const [estado, setEstado] = useState<"cargando" | "ok" | "error">("cargando");
-  const [modo, setModo] = useState<"comparar" | "lista">("comparar");
+  const [modo, setModo] = useState<"comparar" | "lista" | "cerca">("comparar");
   const [texto, setTexto] = useState("");
   const [consulta, setConsulta] = useState("");
   const [orden, setOrden] = useState<Orden>("precio");
   const [lista, setLista] = useState<string[]>([]);
+  const [ubicacion, setUbicacion] = useState<Punto | null>(null);
+  const [tiendas, setTiendas] = useState<Tienda[]>([]);
+  const [radioKm, setRadioKm] = useState(5);
+  const [soloCerca, setSoloCerca] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
 
   // Cargar catálogo una vez.
   useEffect(() => {
@@ -108,7 +116,69 @@ export default function Home() {
     [lista, guardarLista],
   );
 
-  const productos = catalogo?.productos ?? [];
+  // Ubicación persistente.
+  useEffect(() => {
+    try {
+      const g = localStorage.getItem(UBIC_KEY);
+      if (g) setUbicacion(JSON.parse(g));
+    } catch {}
+  }, []);
+  const fijarUbicacion = useCallback((p: Punto | null) => {
+    setUbicacion(p);
+    setGeoError(null);
+    try {
+      if (p) localStorage.setItem(UBIC_KEY, JSON.stringify(p));
+      else localStorage.removeItem(UBIC_KEY);
+    } catch {}
+  }, []);
+  const usarGPS = useCallback(() => {
+    if (!navigator.geolocation) {
+      setGeoError("Tu navegador no permite geolocalización.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        fijarUbicacion({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () =>
+        setGeoError(
+          "No hemos podido obtener tu ubicación. Toca el mapa para marcarla.",
+        ),
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  }, [fijarUbicacion]);
+
+  // Cargar las tiendas una sola vez, cuando se marca ubicación.
+  useEffect(() => {
+    if (!ubicacion || tiendas.length > 0) return;
+    let vivo = true;
+    cargarTiendas()
+      .then((t) => vivo && setTiendas(t))
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [ubicacion, tiendas.length]);
+
+  const tiendasCerca = useMemo(
+    () => (ubicacion ? tiendasCercanas(tiendas, ubicacion, radioKm) : []),
+    [tiendas, ubicacion, radioKm],
+  );
+  const cadenasCerca = useMemo(
+    () =>
+      ubicacion
+        ? cadenasCercanas(tiendas, ubicacion, radioKm)
+        : new Set<Super>(),
+    [tiendas, ubicacion, radioKm],
+  );
+  const hayFiltroCerca =
+    soloCerca && ubicacion !== null && cadenasCerca.size > 0;
+
+  const todos = catalogo?.productos ?? [];
+  const productos = useMemo(
+    () =>
+      hayFiltroCerca ? todos.filter((p) => cadenasCerca.has(p.super)) : todos,
+    [todos, hayFiltroCerca, cadenasCerca],
+  );
   const resultados = useMemo(
     () => (consulta ? buscar(productos, consulta, orden).slice(0, 60) : []),
     [productos, consulta, orden],
@@ -138,29 +208,46 @@ export default function Home() {
 
       {/* Pestañas */}
       <div className="mb-4 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setModo("comparar")}
-          className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition ${
-            modo === "comparar"
-              ? "bg-emerald-600 text-white"
-              : "bg-black/5 text-foreground dark:bg-white/10"
-          }`}
-        >
-          🔍 Comparar precios
-        </button>
-        <button
-          type="button"
-          onClick={() => setModo("lista")}
-          className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition ${
-            modo === "lista"
-              ? "bg-emerald-600 text-white"
-              : "bg-black/5 text-foreground dark:bg-white/10"
-          }`}
-        >
-          🛒 Mi lista{lista.length > 0 ? ` (${lista.length})` : ""}
-        </button>
+        {(
+          [
+            ["comparar", "🔍 Comparar"],
+            ["lista", `🛒 Mi lista${lista.length > 0 ? ` (${lista.length})` : ""}`],
+            ["cerca", "📍 Cerca"],
+          ] as const
+        ).map(([m, etiqueta]) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setModo(m)}
+            className={`flex-1 rounded-full px-3 py-2 text-sm font-semibold transition ${
+              modo === m
+                ? "bg-emerald-600 text-white"
+                : "bg-black/5 text-foreground dark:bg-white/10"
+            }`}
+          >
+            {etiqueta}
+          </button>
+        ))}
       </div>
+
+      {estado === "ok" && modo !== "cerca" && ubicacion && (
+        <label className="mb-3 flex cursor-pointer items-center gap-2 rounded-xl bg-black/5 px-3 py-2 text-sm dark:bg-white/10">
+          <input
+            type="checkbox"
+            checked={soloCerca}
+            onChange={(e) => setSoloCerca(e.target.checked)}
+            className="h-4 w-4 accent-emerald-600"
+          />
+          <span>
+            Solo súper cerca de mí
+            {cadenasCerca.size > 0
+              ? `: ${[...cadenasCerca].map((s) => NOMBRE_SUPER[s]).join(", ")}`
+              : tiendas.length === 0
+                ? " (cargando tiendas…)"
+                : " (ninguno en el radio)"}
+          </span>
+        </label>
+      )}
 
       {estado === "cargando" && (
         <p className="py-10 text-center text-sm opacity-70">
@@ -395,6 +482,100 @@ export default function Home() {
         </section>
       )}
 
+      {estado === "ok" && modo === "cerca" && (
+        <section>
+          <div className="mb-2 flex gap-2">
+            <button
+              type="button"
+              onClick={usarGPS}
+              className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              📍 Usar mi ubicación
+            </button>
+            {ubicacion && (
+              <button
+                type="button"
+                onClick={() => fijarUbicacion(null)}
+                className="rounded-xl bg-black/5 px-4 py-2.5 text-sm font-medium dark:bg-white/10"
+              >
+                Quitar
+              </button>
+            )}
+          </div>
+          {geoError && (
+            <p className="mb-2 text-sm text-red-600">{geoError}</p>
+          )}
+          <p className="mb-2 text-xs opacity-60">
+            {ubicacion
+              ? "Toca el mapa para mover tu ubicación."
+              : "Pulsa el botón o toca el mapa para marcar dónde estás."}
+          </p>
+
+          <div className="relative h-80 w-full overflow-hidden rounded-xl border border-black/10 dark:border-white/10">
+            <MapaTiendas
+              centro={ubicacion}
+              radioKm={radioKm}
+              tiendas={tiendasCerca}
+              onPick={fijarUbicacion}
+            />
+          </div>
+
+          {ubicacion && (
+            <>
+              <div className="mt-3 flex items-center gap-2 text-sm">
+                <span className="opacity-60">Radio:</span>
+                {[1, 3, 5, 10].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRadioKm(r)}
+                    className={`rounded-full px-3 py-1 font-medium ${
+                      radioKm === r
+                        ? "bg-emerald-600 text-white"
+                        : "bg-black/5 dark:bg-white/10"
+                    }`}
+                  >
+                    {r} km
+                  </button>
+                ))}
+              </div>
+
+              <h2 className="mb-2 mt-5 text-sm font-semibold opacity-70">
+                {tiendas.length === 0
+                  ? "Cargando tiendas…"
+                  : `Tiendas a menos de ${radioKm} km (${tiendasCerca.length})`}
+              </h2>
+              <ul className="space-y-1">
+                {tiendasCerca.slice(0, 50).map((t, i) => (
+                  <li
+                    key={`${t.super}-${t.lat}-${t.lon}-${i}`}
+                    className="flex items-center justify-between gap-2 text-sm"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <BadgeSuper sup={t.super} />
+                      <span className="truncate opacity-80">
+                        {t.nombre || NOMBRE_SUPER[t.super]}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-medium opacity-70">
+                      {t.distanciaKm < 1
+                        ? `${Math.round(t.distanciaKm * 1000)} m`
+                        : `${t.distanciaKm.toFixed(1)} km`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {tiendas.length > 0 && tiendasCerca.length === 0 && (
+                <p className="text-sm opacity-70">
+                  No hay tiendas de estas cadenas en {radioKm} km. Prueba a
+                  ampliar el radio.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
       {/* Pie */}
       <footer className="mt-10 border-t border-black/10 pt-4 text-xs opacity-60 dark:border-white/10">
         Precios orientativos de alimentación (Mercadona, Carrefour, Dia, Lidl y
@@ -403,6 +584,17 @@ export default function Home() {
         {catalogo?.actualizado && (
           <> Última actualización: {catalogo.actualizado.slice(0, 10)}.</>
         )}
+        <br />
+        Mapa y ubicaciones de tiendas:{" "}
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+          className="underline"
+        >
+          © OpenStreetMap
+        </a>
+        .
       </footer>
     </main>
   );
