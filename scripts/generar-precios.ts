@@ -28,11 +28,13 @@ type Extra = {
 };
 
 const FUENTES: Fuente[] = [
+  // Gadis primero: su API throttlea si se ejecuta tras raspar el resto,
+  // así se refresca de forma fiable en el run diario.
+  { s: "gadis", nombre: "Gadis", recolectar: recolectarGadis },
   { s: "consum", nombre: "Consum", recolectar: recolectarConsum },
   { s: "bonarea", nombre: "bonÀrea", recolectar: recolectarBonarea },
   { s: "eroski", nombre: "Eroski", recolectar: recolectarEroski },
   { s: "caprabo", nombre: "Caprabo", recolectar: recolectarCaprabo },
-  { s: "gadis", nombre: "Gadis", recolectar: recolectarGadis },
 ];
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
